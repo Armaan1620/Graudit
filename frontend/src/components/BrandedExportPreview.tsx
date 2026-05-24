@@ -38,7 +38,8 @@ export function BrandedExportPreview({ exportId }: { exportId: string }) {
         style={{
           border: "1px solid var(--border)",
           minHeight: "280px",
-          background: "linear-gradient(180deg, var(--blush) 0%, var(--shell) 100%)",
+          background:
+            "linear-gradient(180deg, rgba(255,255,255,0.86) 0%, rgba(234,232,236,0.88) 100%)",
         }}
       >
         <div
@@ -55,7 +56,7 @@ export function BrandedExportPreview({ exportId }: { exportId: string }) {
             style={{
               width: 40,
               height: 40,
-              borderRadius: 8,
+              borderRadius: 16,
               background: "var(--accent)",
               opacity: 0.9,
             }}

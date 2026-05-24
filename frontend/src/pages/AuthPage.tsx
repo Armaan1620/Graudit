@@ -16,6 +16,7 @@ export function AuthPage() {
   }, [params]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,8 +30,10 @@ export function AuthPage() {
     ev.preventDefault();
     setError(null);
     setSubmitting(true);
-    const fn = tab === "login" ? login : signup;
-    const result = await fn(email, password);
+    const result =
+      tab === "login"
+        ? await login(email, password, { rememberMe })
+        : await signup(email, password);
     setSubmitting(false);
     if (result.error) {
       setError(result.error);
@@ -39,7 +42,20 @@ export function AuthPage() {
 
   return (
     <>
-      <div className="mx-auto flex w-full max-w-md flex-col gap-5">
+      <div
+        className="pointer-events-none absolute left-[-120px] top-[-80px] h-[320px] w-[320px] rounded-full blur-3xl opacity-40"
+        style={{
+          background: "rgba(220,243,101,0.16)",
+        }}
+      />
+
+      <div
+        className="pointer-events-none absolute right-[-100px] top-[180px] h-[280px] w-[280px] rounded-full blur-3xl opacity-25"
+        style={{
+          background: "rgba(203,205,213,0.26)",
+        }}
+      />
+      <div className="relative z-10 mx-auto text-center flex w-full max-w-md flex-col gap-5">
         <div>
           <h1 style={{ fontSize: "1.5rem", marginTop: 0, marginBottom: "0.25rem" }}>
             {tab === "login" ? "Log in" : "Create an account"}
@@ -51,13 +67,28 @@ export function AuthPage() {
           </p>
         </div>
 
-        <div className="card flex flex-col gap-4">
-          <div className="flex gap-2" role="tablist" aria-label="Auth mode">
+        <div
+          className="
+            relative
+            flex
+            flex-col
+            gap-5
+            overflow-hidden
+            rounded-2xl
+            border
+            border-[color:var(--border)]
+            bg-[rgba(255,255,255,0.68)]
+            p-6
+            shadow-[0_20px_48px_rgba(44,44,46,0.06)]
+            backdrop-blur-xl
+          "
+        >
+          <div className="flex gap-4" role="tablist" aria-label="Auth mode">
             <button
               type="button"
               role="tab"
               aria-selected={tab === "login"}
-              className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+              className={`flex-1 rounded-xl border px-2 py-1 text-13px font-semibold transition-colors ${
                 tab === "login"
                   ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-[color:var(--on-accent)]"
                   : "border-[color:var(--border)] bg-transparent text-[color:var(--text)]"
@@ -73,7 +104,7 @@ export function AuthPage() {
               type="button"
               role="tab"
               aria-selected={tab === "signup"}
-              className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+              className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                 tab === "signup"
                   ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-[color:var(--on-accent)]"
                   : "border-[color:var(--border)] bg-transparent text-[color:var(--text)]"
@@ -93,7 +124,7 @@ export function AuthPage() {
             </p>
           ) : null}
 
-          <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
+          <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="auth-email">Email</label>
               <input
@@ -117,7 +148,52 @@ export function AuthPage() {
                 minLength={tab === "signup" ? 8 : undefined}
               />
             </div>
-            <button type="submit" disabled={submitting || loading}>
+            {tab === "login" ? (
+              <div className="flex items-center justify-between gap-4 pt-1">
+                <label
+  htmlFor="auth-remember"
+  className="
+    flex
+    items-center
+    gap-2.5
+    text-sm
+  "
+  style={{ color: "var(--muted)" }}
+>
+<input
+    id="auth-remember"
+    type="checkbox"
+    checked={!rememberMe}
+    onChange={(e) => setRememberMe(!e.target.checked)}
+    className="
+  h-4
+  w-4
+  shrink-0
+  rounded-md
+  border-[color:var(--border)]
+  accent-[color:var(--accent)]
+  transition-all
+  duration-300
+  hover:scale-105
+"
+  />
+<span className="ml-4">
+    Remember me
+  </span>
+
+
+
+</label>
+                <Link
+                  to="/login"
+                  className=" text-sm no-underline text-[color:var(--accent)] transition-colors duration-300
+  hover:text-[var(--rose)]"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            ) : null}
+            <button type="submit" >
               {submitting ? "Please wait…" : tab === "login" ? "Log in" : "Sign up"}
             </button>
           </form>

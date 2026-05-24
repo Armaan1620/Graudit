@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppNav } from "@/components/AppNav";
+import { SiteFooter } from "@/components/SiteFooter";
 import { AuditPage } from "@/pages/AuditPage";
 import { AuthPage } from "@/pages/AuthPage";
 import { ComparePage } from "@/pages/ComparePage";
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </main>
+      <SiteFooter />
     </>
   );
 }

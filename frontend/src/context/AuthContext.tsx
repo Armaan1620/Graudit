@@ -8,7 +8,10 @@ import {
 } from "react";
 import { getJson, postJson } from "@/lib/api";
 
-import { AUTH_TOKEN_STORAGE_KEY } from "@/context/authToken";
+import {
+  AUTH_SESSION_TOKEN_STORAGE_KEY,
+  AUTH_TOKEN_STORAGE_KEY,
+} from "@/context/authToken";
 
 export type AuthUser = {
   id: string;
@@ -28,26 +31,58 @@ type AuthContextValue = {
   user: AuthUser | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<{ error?: string }>;
+  login: (
+    email: string,
+    password: string,
+    options?: { rememberMe?: boolean },
+  ) => Promise<{ error?: string }>;
   signup: (email: string, password: string) => Promise<{ error?: string }>;
   logout: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
-    } catch {
-      return null;
+function readStoredToken(): string | null {
+  try {
+    return (
+      localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) ??
+      sessionStorage.getItem(AUTH_SESSION_TOKEN_STORAGE_KEY)
+    );
+  } catch {
+    return null;
+  }
+}
+
+function clearStoredTokens() {
+  try {
+    localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(AUTH_SESSION_TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore storage access errors
+  }
+}
+
+function persistToken(token: string, rememberMe: boolean) {
+  try {
+    if (rememberMe) {
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+      sessionStorage.removeItem(AUTH_SESSION_TOKEN_STORAGE_KEY);
+    } else {
+      sessionStorage.setItem(AUTH_SESSION_TOKEN_STORAGE_KEY, token);
+      localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
     }
-  });
+  } catch {
+    // ignore storage access errors
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [token, setToken] = useState<string | null>(() => readStoredToken());
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   const logout = useCallback(() => {
-    localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    clearStoredTokens();
     setToken(null);
     setUser(null);
   }, []);
@@ -67,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.ok) {
         setUser(result.data.user);
       } else {
-        localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+        clearStoredTokens();
         setToken(null);
         setUser(null);
       }
@@ -79,7 +114,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [token]);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(
+    async (
+      email: string,
+      password: string,
+      options?: { rememberMe?: boolean },
+    ) => {
+      const rememberMe = options?.rememberMe ?? true;
     const result = await postJson<AuthPayload>("/api/auth/login", {
       email,
       password,
@@ -87,11 +128,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!result.ok) {
       return { error: result.message };
     }
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, result.data.token);
+      persistToken(result.data.token, rememberMe);
     setToken(result.data.token);
     setUser(result.data.user);
     return {};
-  }, []);
+    },
+    [],
+  );
 
   const signup = useCallback(async (email: string, password: string) => {
     const result = await postJson<AuthPayload>("/api/auth/register", {
@@ -101,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!result.ok) {
       return { error: result.message };
     }
-    localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, result.data.token);
+    persistToken(result.data.token, true);
     setToken(result.data.token);
     setUser(result.data.user);
     return {};
